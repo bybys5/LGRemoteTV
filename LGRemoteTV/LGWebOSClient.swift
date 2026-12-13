@@ -94,7 +94,7 @@ final class LGWebOSClient: ObservableObject {
     @Published private(set) var volume: Int = 5
     @Published private(set) var isMuted: Bool = false
     @Published private(set) var soundOutput: String = "tv_speaker"
-    @Published private(set) var modelName: String = "55UF7710-JF"
+    @Published private(set) var modelName: String = "LG webOS TV"
     @Published private(set) var lastStatusMessage: String = "就绪"
     @Published private(set) var isBusy: Bool = false
     @Published private(set) var isPictureSubmenuOpen: Bool = false

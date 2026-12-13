@@ -55,7 +55,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("LG 电视局域网遥控")
                     .font(.system(size: 42, weight: .bold))
-                Text("\(tv.modelName)  ·  \(tv.tvIP)  ·  无红外直控")
+                Text("\(tv.modelName)  ·  \(tv.tvIP.isEmpty ? "请先设置电视 IP" : tv.tvIP)  ·  无红外直控")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -322,7 +322,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer()
-            Text("webOS 2.0 SSAP · ws://\(tv.tvIP):3000")
+            Text(tv.tvIP.isEmpty ? "webOS SSAP · 请在设置中填写电视 IP" : "webOS SSAP · ws://\(tv.tvIP):3000")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
