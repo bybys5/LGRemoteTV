@@ -12,6 +12,9 @@ struct LGRemoteTVApp: App {
                 .onAppear {
                     tv.connect()
                 }
+                .onOpenURL { url in
+                    tv.handleDeepLink(url)
+                }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
                         if tv.state != .connected && tv.state != .connecting {

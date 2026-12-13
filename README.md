@@ -38,6 +38,7 @@
   - 主界面 6 大常用画质一键直达：`游戏` · `标准` · `Eco` · `运动` · `专家1` · `直播`；
   - 针对 9 档首尾循环画质列表（`鲜艳 → 标准 → Eco → 直播 → 运动 → 游戏 → 照片 → 专家1 → 专家2`），非 Eco 模式之间互切时**自动选择不经过 Eco 的循环方向**，避免弹窗打断；进出 `Eco` 时则自动等待并发送确认点击；
   - 内置全屏 **「校准」** 页面：可一键同步电视当前实际所处的画质（不发按键），同时提供 `鲜艳 / 照片 / 专家2` 扩展画质及备用虚拟 LG 方向键遥控器。
+- **Apple TV 主屏幕 Top Shelf 快捷操作**：将本应用固定到 Apple TV 主屏幕最顶行后，上方 Top Shelf 会直接展示 **静音 / 游戏 / 标准 / Eco / 直播** 5 张大卡片，选中点击即可拉起应用并自动执行对应操作。
 - **零外部服务器、零内网配置残留**：仓库与安装包中**不包含任何预设内网 IP 或配对密钥**，所有用户拿到后只需填写自己电视的局域网 IP 即可安全使用。
 
 ---
@@ -66,27 +67,10 @@
 
 ---
 
-## 目录结构
-
-```text
-.
-├── LGRemoteTV.xcodeproj         # tvOS Xcode 工程
-└── LGRemoteTV/
-    ├── LGRemoteTVApp.swift      # 应用入口与前后台自动重连
-    ├── LGWebOSClient.swift      # LG webOS SSAP / PointerInputSocket 客户端与画质路径规划
-    ├── ContentView.swift        # 主界面与全屏画质校准 / 备用虚拟遥控页
-    ├── SettingsView.swift       # 电视 IP、配对重置、宏延迟与按键设置
-    ├── Info.plist               # 本地网络权限与 ATS 配置
-    └── Assets.xcassets          # tvOS 分层 LG 图标与 Top Shelf 资源
-```
-
----
-
 ## 平台与使用说明
 
 - **本应用专为 Apple TV（tvOS）开发与使用**，支持 **Apple TV 4K / Apple TV HD（tvOS 17.0 及以上）**，通过 Siri Remote 方向键与确认键操作（不支持在 iPhone / iPad / Mac 上直接安装运行）。
 - **关于物理遥控器 `+ / -` 键**：由于 tvOS 系统限制第三方应用无法拦截或全局代理 Siri Remote 的物理音量键，本应用通过在 App 界面内操作实现无红外音量控制。
-- **关于个人免费签名**：使用免费 Apple ID 通过 Xcode / Sideloadly 侧载到 Apple TV 的应用每 7 天需要重新签名一次；拥有付费 Apple Developer 账号可签名 1 年。
 
 ## License
 

@@ -104,6 +104,7 @@ final class LGWebOSClient: ObservableObject {
     private var pointerTask: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var submenuResetTask: Task<Void, Never>?
+    private var pendingDeepLinkURL: URL?
     private var reqCounter: Int = 0
     private var pendingContinuations: [String: CheckedContinuation<[String: Any], Error>] = [:]
     private var isRegistering = false
@@ -281,6 +282,11 @@ final class LGWebOSClient: ObservableObject {
             lastStatusMessage = "已连接 LG 电视"
             Task {
                 await self.refreshInitialStatus()
+                if let url = self.pendingDeepLinkURL {
+                    self.pendingDeepLinkURL = nil
+                    try? await Task.sleep(nanoseconds: 180_000_000)
+                    await self.executeDeepLink(url)
+                }
             }
             return
         }
@@ -499,6 +505,64 @@ final class LGWebOSClient: ObservableObject {
         }
     }
 
+    // MARK: - Top Shelf 快捷动作 Deep Link (lgremotetv://action/...)
+
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "lgremotetv" else { return }
+        let trimmedIP = tvIP.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedIP.isEmpty else {
+            lastStatusMessage = "请先点右上角「设置」填写 LG 电视 IP 后再使用 Top Shelf 快捷操作"
+            return
+        }
+
+        if state == .connected {
+            Task { await executeDeepLink(url) }
+        } else {
+            pendingDeepLinkURL = url
+            lastStatusMessage = "正在连接电视并执行快捷操作..."
+            if state != .connecting && state != .waitingForPairing {
+                connect()
+            }
+        }
+    }
+
+    private func executeDeepLink(_ url: URL) async {
+        // 支持 lgremotetv://action/mute 与 lgremotetv://action/mode/<name>
+        let components = url.pathComponents.filter { $0 != "/" }
+        guard let first = components.first?.lowercased() else { return }
+
+        switch first {
+        case "mute":
+            await toggleMute()
+        case "volup":
+            await adjustVolume(delta: 5)
+        case "voldown":
+            await adjustVolume(delta: -5)
+        case "mode":
+            guard components.count >= 2 else { return }
+            let modeKey = components[1].lowercased()
+            let target: LGPictureMode? = {
+                switch modeKey {
+                case "vivid": return .vivid
+                case "standard": return .standard
+                case "eco": return .eco
+                case "cinema": return .cinema
+                case "sports": return .sports
+                case "game": return .game
+                case "photo": return .photo
+                case "expert1": return .expert1
+                case "expert2": return .expert2
+                default: return nil
+                }
+            }()
+            if let target = target {
+                await switchToPictureMode(target)
+            }
+        default:
+            break
+        }
+    }
+
     // MARK: - 画质模式智能路径切换（自动绕过 Eco 弹窗）
 
     /// 仅校准本地记录的当前画质模式（不向电视发送按键）
@@ -572,7 +636,9 @@ final class LGWebOSClient: ObservableObject {
             }
 
             await sendPointerClick()
-            try? await Task.sleep(nanoseconds: 700_000_000)
+            // 从 Eco 出发时给二级菜单更充裕的稳定时间，避免首步方向键抢跑导致离开 Eco 弹窗漏点确认
+            let submenuSettleNs: UInt64 = (from == .eco) ? 900_000_000 : 700_000_000
+            try? await Task.sleep(nanoseconds: submenuSettleNs)
         }
 
         let total = LGPictureMode.allCases.count
@@ -586,11 +652,16 @@ final class LGWebOSClient: ObservableObject {
 
             await sendRemoteButton(plan.direction)
 
-            if leavingEco || enteringEco {
-                // 进出 Eco 会弹出确认窗口，等待后自动点击确认
-                try? await Task.sleep(nanoseconds: 650_000_000)
+            if enteringEco {
+                // 进入 Eco 弹窗出现极快，快速点击确认
+                try? await Task.sleep(nanoseconds: 350_000_000)
                 await sendPointerClick()
-                try? await Task.sleep(nanoseconds: 550_000_000)
+                try? await Task.sleep(nanoseconds: 450_000_000)
+            } else if leavingEco {
+                // 离开 Eco 时弹窗弹出与退出节能模式稍慢，稳妥等待后自动点击确认再继续后续步进
+                try? await Task.sleep(nanoseconds: 850_000_000)
+                await sendPointerClick()
+                try? await Task.sleep(nanoseconds: 750_000_000)
             } else {
                 try? await Task.sleep(nanoseconds: 380_000_000)
             }
