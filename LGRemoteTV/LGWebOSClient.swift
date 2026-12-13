@@ -89,6 +89,9 @@ final class LGWebOSClient: ObservableObject {
     @Published var currentPictureMode: LGPictureMode {
         didSet { UserDefaults.standard.set(currentPictureMode.rawValue, forKey: "lg_tv_current_picture_mode") }
     }
+    @Published var autoConfirmEcoDialog: Bool {
+        didSet { UserDefaults.standard.set(autoConfirmEcoDialog, forKey: "lg_tv_auto_confirm_eco") }
+    }
 
     @Published private(set) var state: ConnectionState = .disconnected
     @Published private(set) var volume: Int = 5
@@ -133,6 +136,7 @@ final class LGWebOSClient: ObservableObject {
         } else {
             self.currentPictureMode = .standard
         }
+        self.autoConfirmEcoDialog = UserDefaults.standard.bool(forKey: "lg_tv_auto_confirm_eco")
     }
 
     // MARK: - 连接与配对
@@ -589,7 +593,7 @@ final class LGWebOSClient: ObservableObject {
             return false
         }
 
-        if from != .eco && to != .eco {
+        if autoConfirmEcoDialog && from != .eco && to != .eco {
             let rightHitsEco = passesThroughEco(start: from.rawValue, steps: rightSteps, delta: 1)
             let leftHitsEco = passesThroughEco(start: from.rawValue, steps: leftSteps, delta: -1)
             if !rightHitsEco && leftHitsEco {
@@ -636,8 +640,7 @@ final class LGWebOSClient: ObservableObject {
             }
 
             await sendPointerClick()
-            // 从 Eco 出发时给二级菜单更充裕的稳定时间，避免首步方向键抢跑导致离开 Eco 弹窗漏点确认
-            let submenuSettleNs: UInt64 = (from == .eco) ? 900_000_000 : 700_000_000
+            let submenuSettleNs: UInt64 = (autoConfirmEcoDialog && from == .eco) ? 900_000_000 : 700_000_000
             try? await Task.sleep(nanoseconds: submenuSettleNs)
         }
 
@@ -652,13 +655,11 @@ final class LGWebOSClient: ObservableObject {
 
             await sendRemoteButton(plan.direction)
 
-            if enteringEco {
-                // 进入 Eco 弹窗出现极快，快速点击确认
-                try? await Task.sleep(nanoseconds: 350_000_000)
+            if autoConfirmEcoDialog && enteringEco {
+                try? await Task.sleep(nanoseconds: 750_000_000)
                 await sendPointerClick()
-                try? await Task.sleep(nanoseconds: 450_000_000)
-            } else if leavingEco {
-                // 离开 Eco 时弹窗弹出与退出节能模式稍慢，稳妥等待后自动点击确认再继续后续步进
+                try? await Task.sleep(nanoseconds: 550_000_000)
+            } else if autoConfirmEcoDialog && leavingEco {
                 try? await Task.sleep(nanoseconds: 850_000_000)
                 await sendPointerClick()
                 try? await Task.sleep(nanoseconds: 750_000_000)

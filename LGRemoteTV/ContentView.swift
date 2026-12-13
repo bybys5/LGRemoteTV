@@ -242,7 +242,7 @@ struct ContentView: View {
                 }
             }
 
-            Text("非 Eco 模式间切换会自动选择绕开 Eco 的方向，无需二次确认")
+            Text(tv.autoConfirmEcoDialog ? "已开启 Eco 弹窗避让与自动确认（可在设置中关闭）" : "自动计算最短循环路径一键切换（若电视有 Eco 确认窗可在设置开启）")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

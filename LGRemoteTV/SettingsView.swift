@@ -39,10 +39,11 @@ struct SettingsView: View {
                             Text("\(ms) ms").tag(ms)
                         }
                     }
+                    Toggle("自动处理 Eco 确认弹窗", isOn: $tv.autoConfirmEcoDialog)
                 }
 
                 Section("说明") {
-                    Text("宏顺序：MENU → 等待 → 按 N 次向下 → 确认进二级菜单 → 左右切换 → 退出。如果按 1 次向下未停在画质项，可在此改为 2 次。")
+                    Text("默认走最短循环路径切换画质；仅当你的 LG 电视进出 Eco 仍会弹出确认窗口时，才需要开启「自动处理 Eco 确认弹窗」。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
